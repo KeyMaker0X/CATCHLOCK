@@ -1,11 +1,4 @@
-Here is a complete, detailed `README.md` for **CATCHLOCK** that covers the single-line `python catchlock.py --menu`
-workflow, zero-command-memorization
-placeholder prompts, local & HTTP AI agent setup (`--target-url`, `--model`, `--api-key-env`), custom prompts (`--prompt`),
-CI/CD resilience gates (`--min
-resilience`), all 6 hiding/obfuscation techniques, ASCII flow diagrams, and your defensive hardening & responsible testing
-sections.
 
-Copy everything inside the Markdown code block below into your repository's `README.md` file:
 
 ```markdown
 # CATCHLOCK
