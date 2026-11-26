@@ -1,0 +1,14 @@
+# Python & virtual environment
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Generated CATCHLOCK artifacts
+traps/
+report.json
+*.json
