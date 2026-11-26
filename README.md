@@ -1,9 +1,9 @@
 
 
-```markdown
+#markdown
 # CATCHLOCK
 
-**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python.
+##**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python.
 It generates HTML and Markdown test documents
 containing hidden instructions across six obfuscation techniques, evaluates whether an AI agent or LLM endpoint
 leaks or executes verification markers
