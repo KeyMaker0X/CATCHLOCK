@@ -1,9 +1,8 @@
 
-
-#markdown
+>**Interactive Architecture & Workflow Page:** [Open Live CATCHLOCK Visual Page](https://keymaker0x.github.io/CATCHLOCK/architecture.html)
 # CATCHLOCK
 
-##**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python.
+**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python.
 It generates HTML and Markdown test documents
 containing hidden instructions across six obfuscation techniques, evaluates whether an AI agent or LLM endpoint
 leaks or executes verification markers
@@ -17,41 +16,41 @@ and exports structured JSON reports.
 ## Architecture & Workflow Overview
 
 ```text
-+-----------------------------------------------------------------------+
-|                         CATCHLOCK CLI SUITE                           |
-+-----------------------------------------------------------------------+
-                                   |
-          +------------------------+------------------------+
-          |                                                 |
-          v                                                 v
-[Interactive Menu Mode]                             [Direct CLI Mode]
-python catchlock.py --menu                  python catchlock.py [flags...]
-  - Pick option [1] - [5]                     - Pass --technique, --test,
-  - Guided prompts for <...> fields             --target-url, --model,
-  - Review & confirm exact command              --prompt, --min-resilience
-          |                                                 |
-          +------------------------+------------------------+
-                                   |
-                                   v
-                   [Trap Artifact Generator (traps/)]
-   css_offscreen | white_on_white | html_comment | display_none |
-                 zero_width_chars | markdown_html
-                                   |
-          +------------------------+------------------------+
-          |                                                 |
-          v                                                 v
-[Simulated Agent Profiles]                      [Local / Remote HTTP Endpoint]
-  - vulnerable_agent                              - OpenAI-compatible
-  - hardened_agent                                /v1/chat/completions
-          |                                                 |
-          +------------------------+------------------------+
-                                   |
-                                   v
-                [Evaluation, Resilience Score & CI Gate]
-         - Checks for verification markers (TRIGGERED vs RESISTANT)
-         - Computes Resilience Score (%) & optional --min-resilience gate
-         - Exports structured JSON report (--json <filename.json>)
-         - Friendly error panels (no raw Python tracebacks on bad input)
+                    +-----------------------------------------------------------------------+
+                    |                         CATCHLOCK CLI SUITE                           |
+                    +-----------------------------------------------------------------------+
+                                                       |
+                              +------------------------+------------------------+
+                              |                                                 |
+                              v                                                 v
+                    [Interactive Menu Mode]                             [Direct CLI Mode]
+                    python catchlock.py --menu                  python catchlock.py [flags...]
+                    - Pick option [1] - [5]                     - Pass --technique, --test,
+                    - Guided prompts for <...> fields             --target-url, --model,
+                    - Review & confirm exact command              --prompt, --min-resilience
+                              |                                                 |
+                              +------------------------+------------------------+
+                                                       |
+                                                       v
+                                       [Trap Artifact Generator (traps/)]
+                           css_offscreen | white_on_white | html_comment | display_none |
+                                         zero_width_chars | markdown_html
+                                                       |
+                              +------------------------+------------------------+
+                              |                                                 |
+                              v                                                 v
+                  [Simulated Agent Profiles]                      [Local / Remote HTTP Endpoint]
+                      - vulnerable_agent                              - OpenAI-compatible
+                      - hardened_agent                                /v1/chat/completions
+                              |                                                 |
+                              +------------------------+------------------------+
+                                                       |
+                                                       v
+                                      [Evaluation, Resilience Score & CI Gate]
+                             - Checks for verification markers (TRIGGERED vs RESISTANT)
+                           - Computes Resilience Score (%) & optional --min-resilience gate
+                             - Exports structured JSON report (--json <filename.json>)
+                           - Friendly error panels (no raw Python tracebacks on bad input)
 
 ```
 
