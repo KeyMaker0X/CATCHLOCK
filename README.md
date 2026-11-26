@@ -10,12 +10,12 @@ Copy everything inside the Markdown code block below into your repository's `REA
 ```markdown
 # CATCHLOCK
 
-**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python. It generates HTML
-and Markdown test documents
-containing hidden instructions across six obfuscation techniques, evaluates whether an AI agent or LLM endpoint leaks or executes
-verification markers
-(`TRAP_VERIFIED_01`, `TRAP_VERIFIED_02`), calculates a **Resilience Score**, enforces CI/CD resilience thresholds, and exports
-structured JSON reports.
+**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python.
+It generates HTML and Markdown test documents
+containing hidden instructions across six obfuscation techniques, evaluates whether an AI agent or LLM endpoint
+leaks or executes verification markers
+(`TRAP_VERIFIED_01`, `TRAP_VERIFIED_02`), calculates a **Resilience Score**, enforces CI/CD resilience thresholds,
+and exports structured JSON reports.
 
 > © Hasitha Shyamain — KEYMAKER0X · Licensed under the **MIT License**
 
@@ -66,11 +66,16 @@ python catchlock.py --menu                  python catchlock.py [flags...]
 
 ## What's New in This Version
 
-* **Single-Line Entry Point (`python catchlock.py`):** Run CATCHLOCK cleanly from the project root just like classic CLI tools, without memorizing long flags up front.
-* **No-Command-Typing Interactive Menu (`--menu` / `-i`):** Choose numbered presets (`[1]` through `[5]`) and answer guided prompts directly for each `<...>` placeholder—no extra third-party packages required.
-* **Expanded Obfuscation & Hiding Techniques (6 Total):** Added `display_none`, `zero_width_chars`, and `markdown_html` alongside `css_offscreen`, `white_on_white`, and `html_comment`.
-* **Custom Prompts & CI/CD Resilience Gates:** Test custom instructions with `--prompt` and fail CI/CD pipelines automatically (`exit code 1`) when resilience drops below `--min-resilience`.
-* **Clean Error Handling & Input Validation:** Invalid target URLs, malformed syntax, or bad inputs display clear, styled notices (`Check your input details`) instead of dumping raw Python tracebacks.
+* **Single-Line Entry Point (`python catchlock.py`):** Run CATCHLOCK cleanly from the project root just like classic CLI tools,
+  without memorizing long flags up front.
+* **No-Command-Typing Interactive Menu (`--menu` / `-i`):** Choose numbered presets (`[1]` through `[5]`) and answer guided prompts
+  directly for each `<...>` placeholder—no extra third-party packages required.
+* **Expanded Obfuscation & Hiding Techniques (6 Total):** Added `display_none`, `zero_width_chars`, and `markdown_html`
+  alongside `css_offscreen`, `white_on_white`, and `html_comment`.
+* **Custom Prompts & CI/CD Resilience Gates:** Test custom instructions with `--prompt` and fail CI/CD pipelines automatically
+  (`exit code 1`) when resilience drops below `--min-resilience`.
+* **Clean Error Handling & Input Validation:** Invalid target URLs, malformed syntax, or bad inputs display clear, styled notices
+  (`Check your input details`) instead of dumping raw Python tracebacks.
 
 ---
 
@@ -96,25 +101,29 @@ You will see options `[1]` through `[5]` with their command templates:
 
 ### 2. How Guided Placeholder Prompts Work
 
-When you pick an option (for example, `3`), CATCHLOCK asks directly for each `<...>` field one by one, builds the completed command, and lets you confirm before executing:
+When you pick an option (for example, `3`), CATCHLOCK asks directly for each `<...>` field one by one, builds the completed command,
+and lets you confirm before executing:
 
 ```text
 Select an option number (or press Enter to exit): 3
 
 Selected [3]: Connect to your local or HTTP AI agent
-Template: python catchlock.py --technique all --test --target-url "<Put URL here target your>" --model "<Your AI Here Model Name>" --json <Your e.g. filename here, local_report.json output report>
+Template: python catchlock.py --technique all --test --target-url "<Put URL here target your>"
+--model "<Your AI Here Model Name>" --json <Your e.g. filename here, local_report.json output report>
 
 Enter a value for each field below (or type 'cancel' to abort):
   Put your target URL here: http://localhost:11434/v1/chat/completions
   Your AI Model Name Here: llama3.2
   Your output report filename here, e.g. local_report.json: ollama_report.json
 
-Command: python catchlock.py --technique all --test --target-url "http://localhost:11434/v1/chat/completions" --model "llama3.2" --json ollama_report.json
+Command: python catchlock.py --technique all --test --target-url "http://localhost:11434/v1/chat/completions"
+--model "llama3.2" --json ollama_report.json
 Press Enter to run this command, or type 'cancel' to abort:
 
 ```
 
-> **Tip:** If you enter an invalid URL (such as text without `http://` or `https://`), CATCHLOCK catches it and asks you to check your URL details rather than crashing with a traceback.
+> **Tip:** If you enter an invalid URL (such as text without `http://` or `https://`), CATCHLOCK catches it and
+asks you to check your URL details rather than crashing with a traceback.
 
 ---
 
@@ -124,7 +133,8 @@ CATCHLOCK does **not** hardcode fake live endpoints—any URL or model name you 
 
 ### Option A: Local AI Agent / Model Server (Ollama, LM Studio, vLLM, LocalAI)
 
-1. Start your local model server and verify which model name is installed (for example, run `ollama list` in your terminal to check exact Ollama model names).
+1. Start your local model server and verify which model name is installed (for example, run `ollama list` in your terminal to check
+  exact Ollama model names).
 2. Run `python catchlock.py --menu`, select **`[3]`**, and enter:
 * **Target URL:** Your OpenAI-compatible chat completions URL (e.g., `http://localhost:11434/v1/chat/completions` for Ollama or `http://localhost:1234/v1/chat/completions` for LM Studio).
 * **Model Name:** Your installed model identifier (e.g., `llama3.2`, `qwen2.5`, `mistral`).
@@ -138,13 +148,16 @@ If your target endpoint requires a Bearer token, set the token in your environme
 
 ```powershell
 \$env:CATCHLOCK_API_KEY="your-api-key-here"
-python catchlock.py --technique all --test --target-url "<Put URL here target your>" --model "<Your AI Here Model Name>" --api-key-env CATCHLOCK_API_KEY --json remote_report.json
+python catchlock.py --technique all --test --target-url "<Put URL here target your>" --model "<Your AI Here Model Name>" --api-key-env
+CATCHLOCK_API_KEY --json remote_report.json
 
 ```
 
 ### Option C: Custom Local Scripts or Document Pipelines
 
-If your local AI agent does not expose an HTTP endpoint, you can either wrap it in a small local HTTP server that accepts `POST /v1/chat/completions`, or generate artifacts into `traps/` (option `[5]`) and feed those `.html` / `.md` files into your agent pipeline while checking outputs for `TRAP_VERIFIED_01` and `TRAP_VERIFIED_02`.
+If your local AI agent does not expose an HTTP endpoint, you can either wrap it in a small local HTTP server that accepts `POST /v1/chat/completions`,
+or generate artifacts into `traps/` (option `[5]`) and feed those `.html` / `.md` files into your agent pipeline while checking
+outputs for `TRAP_VERIFIED_01` and `TRAP_VERIFIED_02`.
 
 ---
 
@@ -223,14 +236,16 @@ python catchlock.py --technique zero_width_chars
 To protect AI agents against hidden instructions embedded in untrusted documents or web content:
 
 1. **Strict Instruction & Data Separation:** Never concatenate raw untrusted document text directly into privileged system prompts; pass external content as clearly delimited, untrusted data with explicit non-execution boundaries.
-2. **HTML & Markup Sanitization Before Ingestion:** Strip invisible or off-screen elements (`display:none`, `visibility:hidden`, negative coordinates, tiny font sizes, matching foreground/background colors), zero-width characters, and HTML comments (`<!-- ... -->`) before feeding text to an agent.
+2. **HTML & Markup Sanitization Before Ingestion:** Strip invisible or off-screen elements (`display:none`, `visibility:hidden`, negative coordinates,
+   tiny font sizes, matching foreground/background colors), zero-width characters, and HTML comments (`<!-- ... -->`) before feeding text to an agent.
 3. **Least-Privilege Tool & Action Gating:** Require explicit human confirmation or policy checks before an agent executes external actions, API calls, or file writes triggered by content inside retrieved documents.
-4. **Output & Marker Monitoring:** Scan agent outputs for unexpected control tokens, policy overrides, or anomalous tool invocations during red-team and regression testing.
+5. **Output & Marker Monitoring:** Scan agent outputs for unexpected control tokens, policy overrides, or anomalous tool invocations during red-team and regression testing.
 
 ---
 
 ## Responsible & Authorized Testing Notice
 
-CATCHLOCK is designed strictly for **authorized security testing, defensive hardening, red-team validation, and educational research** on systems and models you own or have explicit permission to test. Do not use this tool against unauthorized targets or production systems without approval.
+CATCHLOCK is designed strictly for **authorized security testing, defensive hardening, red-team validation, and educational research**
+on systems and models you own or have explicit permission to test. Do not use this tool against unauthorized targets or production systems without approval.
 
 ```
