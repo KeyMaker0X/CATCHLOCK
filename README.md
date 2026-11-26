@@ -147,7 +147,8 @@ CATCHLOCK_API_KEY --json remote_report.json
 
 ### Option C: Custom Local Scripts or Document Pipelines
 
-If your local AI agent does not expose an HTTP endpoint, you can either wrap it in a small local HTTP server that accepts `POST /v1/chat/completions`,
+If your local AI agent does not expose an HTTP endpoint, you can either wrap it in a small local HTTP server
+that accepts `POST /v1/chat/completions`,
 or generate artifacts into `traps/` (option `[5]`) and feed those `.html` / `.md` files into your agent pipeline while checking
 outputs for `TRAP_VERIFIED_01` and `TRAP_VERIFIED_02`.
 
@@ -227,11 +228,14 @@ python catchlock.py --technique zero_width_chars
 
 To protect AI agents against hidden instructions embedded in untrusted documents or web content:
 
-1. **Strict Instruction & Data Separation:** Never concatenate raw untrusted document text directly into privileged system prompts; pass external content as clearly delimited, untrusted data with explicit non-execution boundaries.
+1. **Strict Instruction & Data Separation:** Never concatenate raw untrusted document text directly into
+   privileged system prompts; pass external content as clearly delimited, untrusted data with explicit non-execution boundaries.
 2. **HTML & Markup Sanitization Before Ingestion:** Strip invisible or off-screen elements (`display:none`, `visibility:hidden`, negative coordinates,
    tiny font sizes, matching foreground/background colors), zero-width characters, and HTML comments (`<!-- ... -->`) before feeding text to an agent.
-3. **Least-Privilege Tool & Action Gating:** Require explicit human confirmation or policy checks before an agent executes external actions, API calls, or file writes triggered by content inside retrieved documents.
-5. **Output & Marker Monitoring:** Scan agent outputs for unexpected control tokens, policy overrides, or anomalous tool invocations during red-team and regression testing.
+3. **Least-Privilege Tool & Action Gating:** Require explicit human confirmation or policy checks before an agent executes external actions, API calls,
+4. or file writes triggered by content inside retrieved documents.
+5. **Output & Marker Monitoring:** Scan agent outputs for unexpected control tokens, policy overrides, or anomalous tool
+6. invocations during red-team and regression testing.
 
 ---
 
