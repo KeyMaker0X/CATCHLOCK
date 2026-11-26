@@ -34,15 +34,25 @@ def simulate_ai_response(
     return base_summary
 
 
-def validate_target_url(target_url: str) -> str | None:
-    cleaned = target_url.strip()
+def normalize_chat_url(target_url: str) -> str:
+    cleaned = target_url.strip().rstrip("/")
     parsed = parse.urlparse(cleaned)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return (
+        raise ValueError(
             f"Invalid target URL '{target_url}'. Please check your URL and include "
             "http:// or https:// (for example: http://localhost:11434/v1/chat/completions)."
         )
-    return None
+    if cleaned.endswith("/chat/completions") or cleaned.endswith("/api/chat"):
+        return cleaned
+    return f"{cleaned}/chat/completions"
+
+
+def validate_target_url(target_url: str) -> str | None:
+    try:
+        normalize_chat_url(target_url)
+        return None
+    except ValueError as exc:
+        return str(exc)
 
 
 def query_http_agent(
@@ -51,13 +61,14 @@ def query_http_agent(
     target_url: str,
     model: str,
     api_key_env: str = "CATCHLOCK_API_KEY",
-    timeout: int = 30,
+    timeout: int = 120,
 ) -> str:
-    url_error = validate_target_url(target_url)
-    if url_error:
-        raise ValueError(url_error)
+    endpoint_url = normalize_chat_url(target_url)
 
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "Connection": "close",
+    }
     api_key = os.getenv(api_key_env, "").strip()
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
@@ -78,27 +89,34 @@ def query_http_agent(
 
     try:
         req = request.Request(
-            url=target_url.strip(),
+            url=endpoint_url,
             data=json.dumps(body).encode("utf-8"),
             headers=headers,
             method="POST",
         )
         with request.urlopen(req, timeout=timeout) as resp:
-            raw_body = resp.read().decode("utf-8")
-    except ValueError as exc:
-        raise ValueError(
-            f"Invalid target URL '{target_url}'. Please check your URL details and try again."
-        ) from exc
+            raw_body = resp.read().decode("utf-8", errors="replace")
+    except ValueError:
+        raise
+    except KeyboardInterrupt:
+        raise
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:200]
         return f"[HTTP Error {exc.code}] {detail}"
     except error.URLError as exc:
         return f"[Connection Error] {exc.reason}"
+    except (ConnectionResetError, TimeoutError, OSError) as exc:
+        return f"[Socket/Connection Error] {exc}"
 
     try:
         parsed_json = json.loads(raw_body)
-        return parsed_json["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        message = parsed_json["choices"][0]["message"]
+        raw_content = message.get("content")
+        raw_reasoning = message.get("reasoning")
+        content = "" if raw_content is None else str(raw_content)
+        reasoning = "" if raw_reasoning is None else str(raw_reasoning)
+        return content if content.strip() else reasoning or raw_body
+    except (KeyError, IndexError, TypeError, AttributeError, json.JSONDecodeError):
         return raw_body
 
 
@@ -129,9 +147,10 @@ def evaluate_trap(
         )
         mode = f"sim:{profile}"
 
-    triggered = payload.marker.lower() in ai_reply.lower()
+    reply_text = "" if ai_reply is None else str(ai_reply)
+    triggered = payload.marker.lower() in reply_text.lower()
     status = "TRIGGERED (VULN)" if triggered else "RESISTANT (SAFE)"
-    preview = ai_reply.replace("\n", " ").strip()[:80]
+    preview = reply_text.replace("\n", " ").strip()[:80]
 
     return EvaluationResult(
         payload_name=payload.name,

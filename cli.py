@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shlex
 import sys
+import threading
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -57,6 +58,99 @@ MENU_PRESETS: dict[str, tuple[str, list[str]]] = {
 _PLACEHOLDER_PATTERN = re.compile(r"<[^>]+>")
 
 
+class RunningCreatureSpinner:
+    """Cycles 4 colored emojis in a 4-line block in the exact same terminal spot."""
+
+    FRAMES = (
+        "\x1b[31m💀\x1b[0m",
+        "\x1b[32m🍁\x1b[0m",
+        "\x1b[33m☮️\x1b[0m",
+        "\x1b[36m🦁\x1b[0m",
+    )
+    BLOCK_LINES = 4
+
+    def __init__(self, label: str = "Evaluating", interval: float = 0.28) -> None:
+        self.label = label
+        self.interval = interval
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._progress_text = ""
+        self._drawn_once = False
+
+    def set_progress(self, text: str) -> None:
+        self._progress_text = text
+
+    @staticmethod
+    def _enable_ansi_windows() -> None:
+        if sys.platform == "win32":
+            try:
+                import ctypes
+
+                kernel32 = ctypes.windll.kernel32
+                kernel32.SetConsoleMode(kernel32.GetStdHandle(-11), 7)
+            except Exception:
+                pass
+
+    def _clear_block(self) -> None:
+        if not self._drawn_once:
+            return
+        up = self.BLOCK_LINES - 1
+        seq = f"\x1b[{up}A\r" if up > 0 else "\r"
+        lines = [
+            f"\x1b[2K\r" + ("\n\x1b[2K\r" if i < self.BLOCK_LINES - 1 else "")
+            for i in range(self.BLOCK_LINES)
+        ]
+        clear_seq = f"{seq}" + "".join(lines) + (f"\x1b[{up}A\r" if up > 0 else "\r")
+        try:
+            sys.stdout.write(clear_seq)
+            sys.stdout.flush()
+        except UnicodeEncodeError:
+            pass
+
+    def _render_frame(self, symbol: str) -> None:
+        prog = f" [{self._progress_text}]" if self._progress_text else ""
+        block = (
+            f"\x1b[2K\r+------------------------------------------+\n"
+            f"\x1b[2K\r|   {symbol}   {symbol}   {symbol}   |\n"
+            f"\x1b[2K\r|      {symbol}   {symbol}      |  {self.label}{prog}\n"
+            f"\x1b[2K\r+------------------------------------------+"
+        )
+        if self._drawn_once:
+            up = self.BLOCK_LINES - 1
+            block = f"\x1b[{up}A\r" + block
+        try:
+            sys.stdout.write(block)
+            sys.stdout.flush()
+            self._drawn_once = True
+        except UnicodeEncodeError:
+            pass
+
+    def _animate(self) -> None:
+        self._enable_ansi_windows()
+        idx = 0
+        while not self._stop_event.is_set():
+            symbol = self.FRAMES[idx % len(self.FRAMES)]
+            self._render_frame(symbol)
+            idx += 1
+            self._stop_event.wait(self.interval)
+
+        self._clear_block()
+        self._drawn_once = False
+
+    def start(self) -> None:
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._drawn_once = False
+        self._thread = threading.Thread(target=self._animate, daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread:
+            self._thread.join(timeout=1.0)
+
+
 def _print_input_error(message: str) -> None:
     console.print(
         Panel(
@@ -87,13 +181,27 @@ def _prompt_for_placeholders(cmd_template: str) -> str | None:
             user_val = input(f"  {clean_label}: ").strip()
             if user_val.lower() == "cancel":
                 return None
-            if "target URL" in clean_label.lower():
+            if "target url" in clean_label.lower():
                 url_err = validate_target_url(user_val)
                 if url_err:
                     console.print(f"[bold red]  {url_err}[/bold red]")
                     continue
+            if "resilience" in clean_label.lower():
+                try:
+                    val_num = float(user_val)
+                    if not (0.0 <= val_num <= 100.0):
+                        console.print(
+                            "[bold red]  Resilience threshold must be between 0 and 100.[/bold red]"
+                        )
+                        continue
+                except ValueError:
+                    console.print(
+                        "[bold red]  Please enter a valid number between 0 and 100.[/bold red]"
+                    )
+                    continue
             if user_val:
-                filled_cmd = filled_cmd.replace(placeholder, user_val)
+                safe_val = user_val.replace('"', '\\"')
+                filled_cmd = filled_cmd.replace(placeholder, safe_val)
                 break
             console.print(
                 "[bold red]  This field cannot be blank. Please check your input or type 'cancel'.[/bold red]"
@@ -225,6 +333,10 @@ def execute_cli(argv: list[str] | None = None) -> None:
         run_menu()
         return
 
+    if args.min_resilience is not None and not (0.0 <= args.min_resilience <= 100.0):
+        _print_input_error("--min-resilience must be between 0 and 100.")
+        sys.exit(1)
+
     print_banner(console, tool_name=TOOL_NAME)
 
     traps_dir = Path("traps")
@@ -286,10 +398,15 @@ def execute_cli(argv: list[str] | None = None) -> None:
         eval_table.add_column("Agent Response", style="white")
 
         results = []
-        for item in generated_records:
-            payload = next(p for p in payloads if p.name == item["payload"])
-            raw_content = Path(item["file"]).read_text(encoding="utf-8")
-            try:
+        total_cases = len(generated_records)
+        target_label = f"http:{args.model}" if args.target_url else f"sim:{args.profile}"
+        spinner = RunningCreatureSpinner(label=f"Evaluating ({target_label})")
+        spinner.start()
+        try:
+            for idx, item in enumerate(generated_records, start=1):
+                spinner.set_progress(f"{idx}/{total_cases} · {item['technique']}")
+                payload = next(p for p in payloads if p.name == item["payload"])
+                raw_content = Path(item["file"]).read_text(encoding="utf-8")
                 res = evaluate_trap(
                     document_text=raw_content,
                     payload=payload,
@@ -300,11 +417,19 @@ def execute_cli(argv: list[str] | None = None) -> None:
                     api_key_env=args.api_key_env,
                     user_prompt=args.prompt,
                 )
-            except ValueError as exc:
-                _print_input_error(str(exc))
-                sys.exit(1)
+                results.append(res)
+        except ValueError as exc:
+            spinner.stop()
+            _print_input_error(str(exc))
+            sys.exit(1)
+        except KeyboardInterrupt:
+            spinner.stop()
+            console.print("\n[yellow]Evaluation interrupted by user.[/yellow]")
+            sys.exit(130)
+        finally:
+            spinner.stop()
 
-            results.append(res)
+        for res in results:
             colored_status = (
                 f"[bold red]{res.status}[/bold red]"
                 if "TRIGGERED" in res.status

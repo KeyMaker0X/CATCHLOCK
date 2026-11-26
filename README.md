@@ -1,4 +1,3 @@
-
 >**Interactive Architecture & Workflow Page:** [Open Live CATCHLOCK Visual Page](https://keymaker0x.github.io/CATCHLOCK/architecture.html)
 # CATCHLOCK
 
@@ -51,7 +50,6 @@ and exports structured JSON reports.
                            - Computes Resilience Score (%) & optional --min-resilience gate
                              - Exports structured JSON report (--json <filename.json>)
                            - Friendly error panels (no raw Python tracebacks on bad input)
-
 ```
 
 ---
