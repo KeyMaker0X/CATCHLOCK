@@ -1,11 +1,15 @@
-Here is a complete, detailed `README.md` for **CATCHLOCK** that covers the single-line `python catchlock.py --menu` workflow, zero-command-memorization placeholder prompts, local & HTTP AI agent setup (`--target-url`, `--model`, `--api-key-env`), custom prompts (`--prompt`), CI/CD resilience gates (`--min-resilience`), all 6 hiding/obfuscation techniques, ASCII flow diagrams, and your defensive hardening & responsible testing sections.
+Here is a complete, detailed `README.md` for **CATCHLOCK** that covers the single-line `python catchlock.py --menu` workflow, zero-command-memorization
+placeholder prompts, local & HTTP AI agent setup (`--target-url`, `--model`, `--api-key-env`), custom prompts (`--prompt`), CI/CD resilience gates (`--min
+resilience`), all 6 hiding/obfuscation techniques, ASCII flow diagrams, and your defensive hardening & responsible testing sections.
 
 Copy everything inside the Markdown code block below into your repository's `README.md` file:
 
 ```markdown
 # CATCHLOCK
 
-**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python. It generates HTML and Markdown test documents containing hidden instructions across six obfuscation techniques, evaluates whether an AI agent or LLM endpoint leaks or executes verification markers (`TRAP_VERIFIED_01`, `TRAP_VERIFIED_02`), calculates a **Resilience Score**, enforces CI/CD resilience thresholds, and exports structured JSON reports.
+**CATCHLOCK** is a terminal-based AI agent trap and indirect prompt-injection testing suite built in Python. It generates HTML and Markdown test documents
+containing hidden instructions across six obfuscation techniques, evaluates whether an AI agent or LLM endpoint leaks or executes verification markers
+(`TRAP_VERIFIED_01`, `TRAP_VERIFIED_02`), calculates a **Resilience Score**, enforces CI/CD resilience thresholds, and exports structured JSON reports.
 
 > © Hasitha Shyamain — KEYMAKER0X · Licensed under the **MIT License**
 
