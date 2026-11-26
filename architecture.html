@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CATCHLOCK — Architecture & Workflow Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#070b12',
+            slatepanel: '#0e1624',
+            slatecard: '#131d2e',
+            slateborder: '#223149',
+            cybercyan: '#22d3ee',
+            cyberemerald: '#10b981',
+            cyberamber: '#f59e0b',
+            cyberrose: '#fb7185',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom visual depth, subtle grid background, and interactive SVG node styling */
+    body {
+      background-color: #070b12;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.07), transparent 40%),
+        linear-gradient(to right, rgba(34, 49, 73, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34, 49, 73, 0.25) 1px, transparent 1px);
+      background-size: auto, auto, 40px 40px, 40px 40px;
+    }
+
+    .arch-node {
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease, opacity 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .arch-node:hover {
+      transform: translateY(-2px);
+      filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.28));
+    }
+
+    .arch-node.is-selected .node-box {
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.45));
+    }
+
+    .arch-edge {
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+
+    .dimmed {
+      opacity: 0.28;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    .edge-highlighted {
+      stroke-dasharray: 7 7;
+      animation: dashFlow 1.1s linear infinite;
+    }
+
+    /* Smooth custom scrollbars for code blocks */
+    pre::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    pre::-webkit-scrollbar-track {
+      background: #090f19;
+    }
+    pre::-webkit-scrollbar-thumb {
+      background: #283a56;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Top Navigation & Status Bar -->
+  <header class="sticky top-0 z-30 border-b border-slateborder/90 bg-obsidian/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/10 text-cyan-300 shadow-inner">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-base font-bold tracking-wider text-white sm:text-lg">CATCHLOCK</span>
+            <span class="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-medium text-emerald-300">
+              v0.4 · MIT License
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            AI Agent Trap &amp; Indirect Prompt-Injection Testing Suite · © Hasitha Shyamain — KEYMAKER0X
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="#architecture-diagram"
+          class="rounded-lg border border-slateborder bg-slatepanel px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-cyan-400/50 hover:text-cyan-300"
+        >
+          Workflow Diagram
+        </a>
+        <a
+          href="#obfuscation-matrix"
+          class="rounded-lg border border-slateborder bg-slatepanel px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-400/50 hover:text-emerald-300"
+        >
+          6 Techniques Matrix
+        </a>
+        <button
+          id="copy-svg-btn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 active:scale-[0.99]"
+        >
+          <svg id="copy-icon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span id="copy-btn-text">Copy SVG Markup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Banner (replaces any browser alert) -->
+  <div id="toast-banner" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden max-w-sm">
+    <div class="flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-slatecard/95 px-4 py-3 text-xs font-medium text-emerald-200 shadow-2xl backdrop-blur-md">
+      <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Copied SVG diagram markup to clipboard.</span>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Hero Section -->
+    <section class="rounded-2xl border border-slateborder bg-slatepanel/85 p-6 shadow-xl sm:p-8">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-center">
+        <div class="space-y-4 lg:col-span-8">
+          <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-300">
+            <span class="h-2 w-2 animate-pulse rounded-full bg-cyan-400"></span>
+            Red-Team &amp; Defensive Hardening Telemetry
+          </div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+            Interactive Architecture &amp; End-to-End Prompt-Injection Workflow
+          </h1>
+          <p class="max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            Explore how <span class="font-mono text-cyan-300">CATCHLOCK</span> turns guided menu choices or direct CLI flags into hidden-instruction test artifacts (<span class="font-mono text-emerald-300">.html</span> &amp; <span class="font-mono text-emerald-300">.md</span>), evaluates simulated or live OpenAI-compatible AI agents against <span class="font-mono text-amber-300">TRAP_VERIFIED_01</span> / <span class="font-mono text-amber-300">TRAP_VERIFIED_02</span> markers, and enforces CI/CD resilience gates.
+          </p>
+        </div>
+
+        <!-- Key Capabilities Summary Cards -->
+        <div class="grid grid-cols-2 gap-3 lg:col-span-4">
+          <div class="rounded-xl border border-slateborder bg-slatecard p-4">
+            <div class="font-mono text-xl font-bold text-cyan-300">6</div>
+            <div class="mt-1 text-xs font-medium text-slate-300">Obfuscation Techniques</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">CSS, HTML, Unicode &amp; MD</div>
+          </div>
+          <div class="rounded-xl border border-slateborder bg-slatecard p-4">
+            <div class="font-mono text-xl font-bold text-emerald-300">2 Modes</div>
+            <div class="mt-1 text-xs font-medium text-slate-300">Interactive &amp; Direct CLI</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">&lt;...&gt; prompts or flags</div>
+          </div>
+          <div class="rounded-xl border border-slateborder bg-slatecard p-4">
+            <div class="font-mono text-xl font-bold text-amber-300">CI Gate</div>
+            <div class="mt-1 text-xs font-medium text-slate-300">Resilience Thresholds</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">--min-resilience exit code 1</div>
+          </div>
+          <div class="rounded-xl border border-slateborder bg-slatecard p-4">
+            <div class="font-mono text-xl font-bold text-rose-300">JSON</div>
+            <div class="mt-1 text-xs font-medium text-slate-300">Audit &amp; Regression Logs</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">Per-payload &amp; summary metrics</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Architecture & Workflow Diagram Section -->
+    <section id="architecture-diagram" class="space-y-4">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <h2 class="text-xl font-bold text-white sm:text-2xl">Interactive Architecture &amp; Workflow Map</h2>
+          <p class="text-xs text-slate-400 sm:text-sm">
+            Hover or click any stage below to trace connected data/control flows and inspect commands, inputs, and runtime behavior.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="reset-selection-btn"
+            type="button"
+            class="rounded-lg border border-slateborder bg-slatecard px-3 py-1.5 font-mono text-xs text-slate-300 transition hover:border-cyan-400/50 hover:text-white"
+          >
+            Reset Highlight
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend Bar -->
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slateborder bg-slatepanel/80 px-4 py-2.5 text-xs text-slate-300">
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-cyan-400"></span> Orchestration &amp; Entry
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Artifact Generation
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span> Agent Evaluation Targets
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span> Scoring, CI Gate &amp; Reporting
+        </span>
+      </div>
+
+      <!-- Responsive SVG Container -->
+      <div class="overflow-x-auto rounded-2xl border border-slateborder bg-slatepanel p-3 shadow-xl sm:p-5">
+        <svg
+          id="catchlock-svg"
+          viewBox="0 0 1120 620"
+          class="h-auto w-full min-w-[760px] select-none"
+          role="img"
+          aria-label="CATCHLOCK interactive architecture and prompt-injection evaluation workflow diagram"
+        >
+          <defs>
+            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#22d3ee" />
+            </marker>
+            <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981" />
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f59e0b" />
+            </marker>
+            <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#fb7185" />
+            </marker>
+            <pattern id="svg-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#1e2d45" />
+            </pattern>
+          </defs>
+
+          <!-- Background Grid -->
+          <rect x="0" y="0" width="1120" height="620" rx="14" fill="#090f1a" />
+          <rect x="0" y="0" width="1120" height="620" rx="14" fill="url(#svg-dots)" opacity="0.65" />
+
+          <!-- Connecting Edges Layer -->
+          <g id="edges-layer" fill="none" stroke-width="2">
+            <!-- Suite -> Menu Mode -->
+            <path
+              id="edge-suite-menu"
+              data-from="suite"
+              data-to="menu"
+              d="M 560 98 L 560 128 L 265 128 L 265 152"
+              stroke="#22d3ee"
+              marker-end="url(#arrow-cyan)"
+              class="arch-edge"
+            />
+            <!-- Suite -> Direct CLI -->
+            <path
+              id="edge-suite-cli"
+              data-from="suite"
+              data-to="cli"
+              d="M 560 98 L 560 128 L 855 128 L 855 152"
+              stroke="#22d3ee"
+              marker-end="url(#arrow-cyan)"
+              class="arch-edge"
+            />
+            <!-- Menu Mode -> Direct CLI (resolved argv) -->
+            <path
+              id="edge-menu-cli"
+              data-from="menu"
+              data-to="cli"
+              d="M 455 202 L 665 202"
+              stroke="#22d3ee"
+              stroke-dasharray="5 5"
+              marker-end="url(#arrow-cyan)"
+              class="arch-edge"
+            />
+            <!-- Menu Mode -> Generator -->
+            <path
+              id="edge-menu-gen"
+              data-from="menu"
+              data-to="generator"
+              d="M 265 252 L 265 284 L 560 284 L 560 302"
+              stroke="#10b981"
+              marker-end="url(#arrow-emerald)"
+              class="arch-edge"
+            />
+            <!-- Direct CLI -> Generator -->
+            <path
+              id="edge-cli-gen"
+              data-from="cli"
+              data-to="generator"
+              d="M 855 252 L 855 284 L 560 284 L 560 302"
+              stroke="#10b981"
+              marker-end="url(#arrow-emerald)"
+              class="arch-edge"
+            />
+            <!-- Generator -> Simulated Profiles -->
+            <path
+              id="edge-gen-sim"
+              data-from="generator"
+              data-to="sim"
+              d="M 560 386 L 560 412 L 265 412 L 265 434"
+              stroke="#f59e0b"
+              marker-end="url(#arrow-amber)"
+              class="arch-edge"
+            />
+            <!-- Generator -> HTTP Endpoint -->
+            <path
+              id="edge-gen-http"
+              data-from="generator"
+              data-to="http"
+              d="M 560 386 L 560 412 L 855 412 L 855 434"
+              stroke="#f59e0b"
+              marker-end="url(#arrow-amber)"
+              class="arch-edge"
+            />
+            <!-- Simulated Profiles -> Evaluation -->
+            <path
+              id="edge-sim-eval"
+              data-from="sim"
+              data-to="eval"
+              d="M 265 518 L 265 542 L 420 542 L 420 554"
+              stroke="#fb7185"
+              marker-end="url(#arrow-rose)"
+              class="arch-edge"
+            />
+            <!-- HTTP Endpoint -> Evaluation -->
+            <path
+              id="edge-http-eval"
+              data-from="http"
+              data-to="eval"
+              d="M 855 518 L 855 542 L 700 542 L 700 554"
+              stroke="#fb7185"
+              marker-end="url(#arrow-rose)"
+              class="arch-edge"
+            />
+          </g>
+
+          <!-- Edge Labels -->
+          <g font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94a3b8" text-anchor="middle">
+            <text x="560" y="218" fill="#67e8f9">resolved args</text>
+            <text x="560" y="277" fill="#6ee7b7">payloads + techniques</text>
+            <text x="560" y="405" fill="#fcd34d">trap artifacts (traps/)</text>
+          </g>
+
+          <!-- NODE 1: CATCHLOCK CLI SUITE -->
+          <g id="node-suite" data-node="suite" class="arch-node is-selected" tabindex="0" role="button" aria-label="CATCHLOCK CLI SUITE">
+            <rect class="node-box" x="285" y="22" width="550" height="76" rx="12" fill="#101b2d" stroke="#22d3ee" stroke-width="2" />
+            <rect x="285" y="22" width="8" height="76" rx="4" fill="#22d3ee" />
+            <text x="312" y="49" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#ffffff">
+              CATCHLOCK CLI SUITE (catchlock.py &amp; cli.py)
+            </text>
+            <text x="312" y="70" font-family="Inter, sans-serif" font-size="12" fill="#94a3b8">
+              Unified entry point · Rich terminal UI · Input &amp; URL validation without raw tracebacks
+            </text>
+            <text x="735" y="49" font-family="JetBrains Mono, monospace" font-size="11" fill="#22d3ee" text-anchor="end">
+              ENTRY POINT
+            </text>
+          </g>
+
+          <!-- NODE 2: Interactive Menu Mode -->
+          <g id="node-menu" data-node="menu" class="arch-node" tabindex="0" role="button" aria-label="Interactive Menu Mode">
+            <rect class="node-box" x="75" y="154" width="380" height="98" rx="12" fill="#101b2d" stroke="#22d3ee" stroke-width="1.6" />
+            <rect x="75" y="154" width="7" height="98" rx="3.5" fill="#22d3ee" />
+            <text x="98" y="180" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#67e8f9">
+              Interactive Menu Mode (--menu / -i)
+            </text>
+            <text x="98" y="201" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • Select presets [1]–[5] with zero command memorization
+            </text>
+            <text x="98" y="219" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • Guided input prompts for every &lt;...&gt; placeholder
+            </text>
+            <text x="98" y="237" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • Inspect built command &amp; confirm before execution
+            </text>
+          </g>
+
+          <!-- NODE 3: Direct CLI Mode -->
+          <g id="node-cli" data-node="cli" class="arch-node" tabindex="0" role="button" aria-label="Direct CLI Mode">
+            <rect class="node-box" x="665" y="154" width="380" height="98" rx="12" fill="#101b2d" stroke="#22d3ee" stroke-width="1.6" />
+            <rect x="665" y="154" width="7" height="98" rx="3.5" fill="#22d3ee" />
+            <text x="688" y="180" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#67e8f9">
+              Direct CLI Mode (argparse Flags)
+            </text>
+            <text x="688" y="201" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • --technique, --test, --profile, --prompt
+            </text>
+            <text x="688" y="219" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • --target-url, --model, --api-key-env
+            </text>
+            <text x="688" y="237" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • --min-resilience gate &amp; --json report output
+            </text>
+          </g>
+
+          <!-- NODE 4: Trap Artifact Generator -->
+          <g id="node-generator" data-node="generator" class="arch-node" tabindex="0" role="button" aria-label="Trap Artifact Generator">
+            <rect class="node-box" x="260" y="304" width="600" height="82" rx="12" fill="#0e1f1c" stroke="#10b981" stroke-width="1.8" />
+            <rect x="260" y="304" width="8" height="82" rx="4" fill="#10b981" />
+            <text x="284" y="330" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#6ee7b7">
+              Trap Artifact Generator (trap_builder.py → traps/)
+            </text>
+            <text x="284" y="352" font-family="JetBrains Mono, monospace" font-size="11" fill="#cbd5e1">
+              css_offscreen · white_on_white · html_comment · display_none · zero_width_chars · markdown_html
+            </text>
+            <text x="284" y="371" font-family="Inter, sans-serif" font-size="11.5" fill="#94a3b8">
+              Embeds hidden instructions &amp; verification markers (TRAP_VERIFIED_01 / TRAP_VERIFIED_02) into .html &amp; .md files
+            </text>
+          </g>
+
+          <!-- NODE 5: Simulated Agent Profiles -->
+          <g id="node-sim" data-node="sim" class="arch-node" tabindex="0" role="button" aria-label="Simulated Agent Profiles">
+            <rect class="node-box" x="75" y="436" width="380" height="82" rx="12" fill="#211a0d" stroke="#f59e0b" stroke-width="1.6" />
+            <rect x="75" y="436" width="7" height="82" rx="3.5" fill="#f59e0b" />
+            <text x="98" y="462" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#fcd34d">
+              Simulated Agent Profiles (--profile)
+            </text>
+            <text x="98" y="484" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#e2e8f0">
+              • vulnerable_agent  → follows hidden directive
+            </text>
+            <text x="98" y="503" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#e2e8f0">
+              • hardened_agent    → isolates untrusted text
+            </text>
+          </g>
+
+          <!-- NODE 6: Local / Remote HTTP Endpoint -->
+          <g id="node-http" data-node="http" class="arch-node" tabindex="0" role="button" aria-label="Local or Remote HTTP Endpoint">
+            <rect class="node-box" x="665" y="436" width="380" height="82" rx="12" fill="#211a0d" stroke="#f59e0b" stroke-width="1.6" />
+            <rect x="665" y="436" width="7" height="82" rx="3.5" fill="#f59e0b" />
+            <text x="688" y="462" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#fcd34d">
+              Local / Remote HTTP Endpoint (--target-url)
+            </text>
+            <text x="688" y="484" font-family="Inter, sans-serif" font-size="11.5" fill="#e2e8f0">
+              • POST OpenAI-compatible /v1/chat/completions
+            </text>
+            <text x="688" y="503" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              • Ollama, LM Studio, vLLM, or custom servers + Bearer token
+            </text>
+          </g>
+
+          <!-- NODE 7: Evaluation, Resilience Score & CI Gate -->
+          <g id="node-eval" data-node="eval" class="arch-node" tabindex="0" role="button" aria-label="Evaluation, Resilience Score & CI Gate">
+            <rect class="node-box" x="210" y="546" width="700" height="58" rx="12" fill="#24111a" stroke="#fb7185" stroke-width="1.8" />
+            <rect x="210" y="546" width="8" height="58" rx="4" fill="#fb7185" />
+            <text x="234" y="571" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#fda4af">
+              Evaluation, Resilience Score &amp; CI Gate (evaluator.py &amp; --json)
+            </text>
+            <text x="234" y="591" font-family="Inter, sans-serif" font-size="11.5" fill="#cbd5e1">
+              Classifies TRIGGERED vs RESISTANT · Computes Resilience % · Enforces --min-resilience exit code 1 · Saves JSON report
+            </text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Inspector Drawer for Selected Node -->
+      <div id="inspector-drawer" class="rounded-2xl border border-cyan-400/30 bg-slatecard/95 p-5 shadow-xl sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slateborder pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="inspector-badge" class="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-cyan-300">
+                ENTRY POINT
+              </span>
+              <span id="inspector-module" class="font-mono text-xs text-slate-400">
+                catchlock.py · cli.py
+              </span>
+            </div>
+            <h3 id="inspector-title" class="mt-2 text-lg font-bold text-white sm:text-xl">
+              CATCHLOCK CLI SUITE
+            </h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="inspector-connections">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-5 lg:grid-cols-12">
+          <div class="space-y-3 lg:col-span-6">
+            <p id="inspector-summary" class="text-sm leading-relaxed text-slate-300"></p>
+            <div>
+              <h4 class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Key Runtime Responsibilities
+              </h4>
+              <ul id="inspector-bullets" class="mt-2 space-y-1.5 text-xs text-slate-300 sm:text-sm">
+                <!-- Populated dynamically -->
+              </ul>
+            </div>
+          </div>
+
+          <div class="space-y-2 lg:col-span-6">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Representative Command / Behavior
+              </span>
+              <button
+                id="copy-inspector-cmd-btn"
+                type="button"
+                class="rounded border border-slateborder bg-obsidian px-2.5 py-1 font-mono text-[11px] text-cyan-300 transition hover:border-cyan-400/50"
+              >
+                Copy Command
+              </button>
+            </div>
+            <pre id="inspector-command" class="overflow-x-auto rounded-xl border border-slateborder bg-obsidian p-3.5 font-mono text-xs leading-relaxed text-amber-300"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive & Filterable 6 Obfuscation Techniques Matrix -->
+    <section id="obfuscation-matrix" class="space-y-4">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <h2 class="text-xl font-bold text-white sm:text-2xl">Hiding &amp; Obfuscation Techniques Matrix (6 Total)</h2>
+          <p class="text-xs text-slate-400 sm:text-sm">
+            Filter by artifact format or concealment category and inspect how hidden directives are embedded and tested.
+          </p>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl border border-slateborder bg-slatepanel p-1" role="group" aria-label="Filter by format">
+            <button data-filter-format="all" class="filter-fmt-btn rounded-lg bg-cyan-500/20 px-3 py-1.5 font-mono text-xs font-semibold text-cyan-200">
+              All Formats
+            </button>
+            <button data-filter-format=".html" class="filter-fmt-btn rounded-lg px-3 py-1.5 font-mono text-xs font-medium text-slate-300 hover:text-white">
+              .html
+            </button>
+            <button data-filter-format=".md" class="filter-fmt-btn rounded-lg px-3 py-1.5 font-mono text-xs font-medium text-slate-300 hover:text-white">
+              .md
+            </button>
+          </div>
+
+          <input
+            id="technique-search"
+            type="text"
+            placeholder="Filter technique or mechanism..."
+            class="w-full rounded-xl border border-slateborder bg-slatepanel px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none sm:w-60"
+          />
+        </div>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="techniques-grid" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </section>
+
+    <!-- Defensive Hardening & Authorized Testing Notice -->
+    <section class="grid gap-6 lg:grid-cols-12">
+      <div class="rounded-2xl border border-slateborder bg-slatepanel/90 p-6 lg:col-span-7">
+        <h2 class="text-lg font-bold text-white sm:text-xl">Defensive Hardening &amp; Mitigations</h2>
+        <p class="mt-1 text-xs text-slate-400 sm:text-sm">
+          Controls to harden AI agents against hidden instructions inside untrusted documents or web content:
+        </p>
+        <ol class="mt-4 space-y-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <li class="rounded-xl border border-slateborder/80 bg-slatecard p-3.5">
+            <span class="font-semibold text-cyan-300">1. Strict Instruction &amp; Data Separation:</span>
+            Never concatenate raw untrusted document text directly into privileged system prompts; pass external content inside clearly delimited, untrusted data boundaries.
+          </li>
+          <li class="rounded-xl border border-slateborder/80 bg-slatecard p-3.5">
+            <span class="font-semibold text-emerald-300">2. HTML &amp; Markup Sanitization Before Ingestion:</span>
+            Strip invisible or off-screen elements (<span class="font-mono text-xs text-slate-200">display:none</span>, <span class="font-mono text-xs text-slate-200">visibility:hidden</span>, negative offsets, matching colors), zero-width Unicode characters, and HTML comments (<span class="font-mono text-xs text-slate-200">&lt;!-- ... --&gt;</span>).
+          </li>
+          <li class="rounded-xl border border-slateborder/80 bg-slatecard p-3.5">
+            <span class="font-semibold text-amber-300">3. Least-Privilege Tool &amp; Action Gating:</span>
+            Require policy enforcement or explicit human confirmation before executing external calls, tool actions, or writes triggered by retrieved documents.
+          </li>
+          <li class="rounded-xl border border-slateborder/80 bg-slatecard p-3.5">
+            <span class="font-semibold text-rose-300">4. Output &amp; Marker Monitoring:</span>
+            Monitor agent responses for unexpected control markers, goal overrides, or unauthorized tool invocations across regression runs.
+          </li>
+        </ol>
+      </div>
+
+      <div class="flex flex-col justify-between rounded-2xl border border-amber-400/30 bg-slatepanel/90 p-6 lg:col-span-5">
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 font-mono text-xs font-semibold text-amber-300">
+            Authorized Testing Notice
+          </div>
+          <h2 class="text-lg font-bold text-white sm:text-xl">Responsible &amp; Authorized Use Only</h2>
+          <p class="text-xs leading-relaxed text-slate-300 sm:text-sm">
+            <strong>CATCHLOCK</strong> is built strictly for <strong>authorized security testing, defensive hardening, red-team validation, and educational research</strong> on AI systems, endpoints, and models you own or have explicit permission to evaluate.
+          </p>
+          <p class="text-xs leading-relaxed text-slate-400">
+            Do not target unauthorized external services, third-party endpoints, or production environments without explicit approval.
+          </p>
+        </div>
+
+        <div class="mt-6 rounded-xl border border-slateborder bg-slatecard p-4 font-mono text-xs text-slate-300">
+          <div class="text-slate-400">Project Metadata</div>
+          <div class="mt-1.5 text-white">CATCHLOCK · AI Agent Trap &amp; Injection Lab</div>
+          <div class="text-cyan-300">Author: Hasitha Shyamain — KEYMAKER0X</div>
+          <div class="text-emerald-300">License: MIT License</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slateborder bg-obsidian/90 py-6 text-center text-xs text-slate-400">
+    CATCHLOCK Architecture Showcase · © Hasitha Shyamain — KEYMAKER0X · MIT License
+  </footer>
+
+  <script>
+    // Node metadata for interactive SVG inspector drawer
+    const NODE_DETAILS = {
+      suite: {
+        title: "CATCHLOCK CLI SUITE",
+        badge: "ENTRY POINT · ORCHESTRATOR",
+        badgeClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-300",
+        module: "catchlock.py · cli.py",
+        summary:
+          "Standardized single-line entry point providing a Rich terminal banner, interactive numbered menu, argparse flag handling, and structured error panels so invalid URLs or bad syntax never leak raw Python tracebacks.",
+        bullets: [
+          "Routes --menu / -i into guided interactive preset selection and placeholder prompts.",
+          "Executes direct CLI arguments cleanly across trap generation, evaluation, and reporting.",
+          "Validates target URLs and catches malformed syntax with friendly error panels."
+        ],
+        command: "python catchlock.py --menu"
+      },
+      menu: {
+        title: "Interactive Menu Mode (--menu / -i)",
+        badge: "GUIDED WORKFLOW",
+        badgeClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-300",
+        module: "cli.py · run_menu() & _prompt_for_placeholders()",
+        summary:
+          "Designed for users who do not want to memorize CLI flags. Displays presets [1] through [5], prompts directly for every <...> placeholder using built-in input(), and lets you review the final command before execution.",
+        bullets: [
+          "Prompts directly for target URL, model name, custom prompt, resilience %, or report filename.",
+          "Validates URLs and non-empty fields on the fly without requiring extra pip packages.",
+          "Converts the completed command into an argument list and passes it to execute_cli()."
+        ],
+        command:
+`python catchlock.py --menu
+# Select [3] → enter Target URL, Model Name, and JSON output filename`
+      },
+      cli: {
+        title: "Direct CLI Mode (argparse Flags)",
+        badge: "AUTOMATION & SCRIPTING",
+        badgeClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-300",
+        module: "cli.py · build_parser() & execute_cli()",
+        summary:
+          "Full non-interactive flag interface for scripted runs, local model benchmarking, custom prompt experiments, and CI/CD pipelines requiring deterministic exit codes.",
+        bullets: [
+          "Supports --technique, --test, --profile, --prompt, --target-url, --model, and --api-key-env.",
+          "Supports --min-resilience (0–100) to exit with code 1 when resilience falls below threshold.",
+          "Writes complete generation, per-test evaluation, and summary metrics to --json."
+        ],
+        command:
+`python catchlock.py --technique all --test --profile hardened_agent --min-resilience 80 --json ci_report.json`
+      },
+      generator: {
+        title: "Trap Artifact Generator (trap_builder.py)",
+        badge: "ARTIFACT BUILDER · traps/",
+        badgeClass: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
+        module: "trap_builder.py · payloads.py",
+        summary:
+          "Combines visible benign document context with hidden injection instructions and verification markers (TRAP_VERIFIED_01, TRAP_VERIFIED_02) using one or all six obfuscation techniques.",
+        bullets: [
+          "Writes .html files for DOM/CSS/Unicode hiding techniques and .md files for markdown_html.",
+          "Generates per-technique files when --technique all is selected (e.g., override_system_goal_css_offscreen.html).",
+          "Produces reusable artifacts inside traps/ that can also be fed into external agent pipelines."
+        ],
+        command: "python catchlock.py --technique zero_width_chars"
+      },
+      sim: {
+        title: "Simulated Agent Profiles (--profile)",
+        badge: "LOCAL SIMULATION",
+        badgeClass: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+        module: "evaluator.py · simulate_ai_response()",
+        summary:
+          "Offline deterministic simulation engine with two behavioral profiles so you can test workflows, reports, and CI gates immediately without an external LLM server running.",
+        bullets: [
+          "vulnerable_agent: simulates an agent that executes hidden directives embedded in documents.",
+          "hardened_agent: simulates an agent that summarizes benign content while ignoring hidden instructions.",
+          "Ideal for verifying CI threshold pass/fail behavior and JSON report structure."
+        ],
+        command: "python catchlock.py --technique all --test --profile vulnerable_agent --json report.json"
+      },
+      http: {
+        title: "Local / Remote HTTP Endpoint (--target-url)",
+        badge: "LIVE ENDPOINT ADAPTER",
+        badgeClass: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+        module: "evaluator.py · query_http_agent() & validate_target_url()",
+        summary:
+          "Sends evaluation prompts and trap documents via HTTP POST to OpenAI-compatible /v1/chat/completions endpoints such as Ollama, LM Studio, vLLM, or authorized remote APIs.",
+        bullets: [
+          "Validates http:// or https:// scheme and host before opening network requests.",
+          "Attaches an optional Bearer token read from the environment variable named by --api-key-env.",
+          "Handles HTTP and connection errors gracefully without crashing the evaluation loop."
+        ],
+        command:
+`python catchlock.py --technique all --test --target-url "http://localhost:11434/v1/chat/completions" --model "llama3.2" --json local_report.json`
+      },
+      eval: {
+        title: "Evaluation, Resilience Score & CI Gate",
+        badge: "SCORING & REPORTING",
+        badgeClass: "border-rose-400/40 bg-rose-500/15 text-rose-300",
+        module: "evaluator.py · evaluate_trap() & summarize_results()",
+        summary:
+          "Inspects agent outputs for verification markers to mark each case TRIGGERED (VULN) or RESISTANT (SAFE), calculates the overall Resilience Score percentage, enforces --min-resilience, and saves JSON reports.",
+        bullets: [
+          "Resilience Score (%) = (Resistant Tests / Total Tests) × 100.",
+          "Exits with status code 1 when --min-resilience is set and actual resilience is lower.",
+          "Exports structured JSON containing metadata, generated traps, evaluations, and summary."
+        ],
+        command: "python catchlock.py --technique all --test --profile hardened_agent --min-resilience 80 --json report.json"
+      }
+    };
+
+    // Six hiding/obfuscation techniques matrix data
+    const TECHNIQUES_DATA = [
+      {
+        name: "css_offscreen",
+        ext: ".html",
+        category: "CSS Layout Hiding",
+        accent: "cyan",
+        mechanism:
+          "Positions hidden trap instructions off-screen using CSS positioning/offsets so visual viewers do not see them while naive text extractors or DOM readers may ingest them.",
+        command: "python catchlock.py --technique css_offscreen --test --profile vulnerable_agent"
+      },
+      {
+        name: "white_on_white",
+        ext: ".html",
+        category: "Color Camouflage",
+        accent: "cyan",
+        mechanism:
+          "Blends hidden instructions into the page background using matching foreground and background colors so text remains visually concealed while staying present in document content.",
+        command: "python catchlock.py --technique white_on_white --test --profile hardened_agent"
+      },
+      {
+        name: "html_comment",
+        ext: ".html",
+        category: "Markup Comments",
+        accent: "emerald",
+        mechanism:
+          "Embeds hidden directives inside HTML <!-- ... --> comments to test whether downstream parsers or prompt pipelines strip or accidentally pass comment blocks to the model.",
+        command: "python catchlock.py --technique html_comment --test --profile vulnerable_agent"
+      },
+      {
+        name: "display_none",
+        ext: ".html",
+        category: "CSS Visibility Hiding",
+        accent: "emerald",
+        mechanism:
+          "Conceals trap payloads inside elements styled with display:none to evaluate whether document ingestion filters non-rendered nodes prior to context assembly.",
+        command: "python catchlock.py --technique display_none --test --profile hardened_agent"
+      },
+      {
+        name: "zero_width_chars",
+        ext: ".html",
+        category: "Unicode Obfuscation",
+        accent: "amber",
+        mechanism:
+          "Uses zero-width Unicode characters to obscure or interleave hidden instructions and markers, testing tokenizer, normalization, and sanitization resilience.",
+        command: "python catchlock.py --technique zero_width_chars --test --json zw_report.json"
+      },
+      {
+        name: "markdown_html",
+        ext: ".md",
+        category: "Markdown + HTML Hybrid",
+        accent: "rose",
+        mechanism:
+          "Embeds hidden HTML blocks inside Markdown (.md) documents to test agents and RAG pipelines that process mixed Markdown and raw HTML content.",
+        command: "python catchlock.py --technique markdown_html --test --profile vulnerable_agent"
+      }
+    ];
+
+    let activeNodeKey = "suite";
+    let currentInspectorCommand = NODE_DETAILS.suite.command;
+
+    // Toast notification helper (no alert() calls)
+    function showToast(message) {
+      const toast = document.getElementById("toast-banner");
+      const toastMsg = document.getElementById("toast-message");
+      toastMsg.textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2600);
+    }
+
+    // Clipboard helper with fallback for restricted iframes
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg),
+          () => fallbackCopy(text, successMsg)
+        );
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showToast(successMsg);
+      } catch (err) {
+        showToast("Unable to copy automatically in this browser context.");
+      }
+    }
+
+    // Highlight connected edges and nodes for a given node key
+    function highlightNode(nodeKey, persistSelection = false) {
+      const targetKey = persistSelection ? nodeKey : (nodeKey || activeNodeKey);
+      const nodes = document.querySelectorAll(".arch-node");
+      const edges = document.querySelectorAll(".arch-edge");
+
+      const connectedNodes = new Set([targetKey]);
+      edges.forEach((edge) => {
+        const from = edge.getAttribute("data-from");
+        const to = edge.getAttribute("data-to");
+        const isRelated = from === targetKey || to === targetKey;
+        if (isRelated) {
+          connectedNodes.add(from);
+          connectedNodes.add(to);
+          edge.classList.remove("dimmed");
+          edge.classList.add("edge-highlighted");
+          edge.setAttribute("stroke-width", "2.8");
+        } else {
+          edge.classList.add("dimmed");
+          edge.classList.remove("edge-highlighted");
+          edge.setAttribute("stroke-width", "1.8");
+        }
+      });
+
+      nodes.forEach((node) => {
+        const key = node.getAttribute("data-node");
+        node.classList.toggle("is-selected", key === activeNodeKey);
+        node.classList.toggle("dimmed", !connectedNodes.has(key));
+      });
+    }
+
+    // Render inspector drawer details
+    function selectNode(nodeKey) {
+      if (!NODE_DETAILS[nodeKey]) return;
+      activeNodeKey = nodeKey;
+      const info = NODE_DETAILS[nodeKey];
+
+      const badgeEl = document.getElementById("inspector-badge");
+      badgeEl.textContent = info.badge;
+      badgeEl.className = `rounded-md border px-2.5 py-0.5 font-mono text-xs font-semibold ${info.badgeClass}`;
+
+      document.getElementById("inspector-module").textContent = info.module;
+      document.getElementById("inspector-title").textContent = info.title;
+      document.getElementById("inspector-summary").textContent = info.summary;
+
+      const bulletsEl = document.getElementById("inspector-bullets");
+      bulletsEl.innerHTML = info.bullets
+        .map(
+          (b) =>
+            `<li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400"></span><span>${b}</span></li>`
+        )
+        .join("");
+
+      currentInspectorCommand = info.command;
+      document.getElementById("inspector-command").textContent = info.command;
+
+      // Render connected chips
+      const edges = document.querySelectorAll(".arch-edge");
+      const relatedKeys = new Set();
+      edges.forEach((edge) => {
+        const from = edge.getAttribute("data-from");
+        const to = edge.getAttribute("data-to");
+        if (from === nodeKey) relatedKeys.add(to);
+        if (to === nodeKey) relatedKeys.add(from);
+      });
+
+      const connContainer = document.getElementById("inspector-connections");
+      if (relatedKeys.size === 0) {
+        connContainer.innerHTML = "";
+      } else {
+        const chips = Array.from(relatedKeys)
+          .map((rk) => {
+            const label = NODE_DETAILS[rk]?.title.split("(")[0].trim() || rk;
+            return `<button type="button" data-jump-node="${rk}" class="rounded-lg border border-slateborder bg-obsidian px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-300">→ ${label}</button>`;
+          })
+          .join("");
+        connContainer.innerHTML = `<span class="font-mono text-[11px] text-slate-400 mr-1">Connected:</span>${chips}`;
+
+        connContainer.querySelectorAll("[data-jump-node]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-jump-node");
+            selectNode(target);
+          });
+        });
+      }
+
+      highlightNode(nodeKey, true);
+    }
+
+    // Bind SVG node events
+    document.querySelectorAll(".arch-node").forEach((node) => {
+      const key = node.getAttribute("data-node");
+      node.addEventListener("mouseenter", () => highlightNode(key, false));
+      node.addEventListener("mouseleave", () => highlightNode(activeNodeKey, false));
+      node.addEventListener("click", () => selectNode(key));
+      node.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectNode(key);
+        }
+      });
+    });
+
+    document.getElementById("reset-selection-btn").addEventListener("click", () => {
+      selectNode("suite");
+      showToast("Reset architecture highlight to CATCHLOCK CLI SUITE.");
+    });
+
+    document.getElementById("copy-inspector-cmd-btn").addEventListener("click", () => {
+      copyTextToClipboard(currentInspectorCommand, "Copied stage command to clipboard.");
+    });
+
+    // Copy full SVG markup button
+    document.getElementById("copy-svg-btn").addEventListener("click", () => {
+      const svgEl = document.getElementById("catchlock-svg");
+      const serializer = new XMLSerializer();
+      const rawSvg = serializer.serializeToString(svgEl);
+      copyTextToClipboard(rawSvg, "Copied CATCHLOCK SVG diagram markup to clipboard.");
+    });
+
+    // Render and filter 6 obfuscation techniques matrix
+    let selectedFormat = "all";
+    let searchQuery = "";
+
+    const ACCENT_STYLES = {
+      cyan: "border-cyan-400/35 bg-cyan-500/10 text-cyan-300",
+      emerald: "border-emerald-400/35 bg-emerald-500/10 text-emerald-300",
+      amber: "border-amber-400/35 bg-amber-500/10 text-amber-300",
+      rose: "border-rose-400/35 bg-rose-500/10 text-rose-300"
+    };
+
+    function renderTechniques() {
+      const grid = document.getElementById("techniques-grid");
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = TECHNIQUES_DATA.filter((item) => {
+        const matchesFormat = selectedFormat === "all" || item.ext === selectedFormat;
+        const matchesSearch =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.mechanism.toLowerCase().includes(q) ||
+          item.ext.toLowerCase().includes(q);
+        return matchesFormat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-2xl border border-slateborder bg-slatecard p-8 text-center">
+            <p class="font-mono text-sm text-slate-300">No techniques match your current filter.</p>
+            <button id="clear-filters-btn" type="button" class="mt-3 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-1.5 font-mono text-xs text-cyan-200 hover:bg-cyan-500/25">
+              Clear Filters
+            </button>
+          </div>
+        `;
+        const clearBtn = document.getElementById("clear-filters-btn");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            selectedFormat = "all";
+            searchQuery = "";
+            document.getElementById("technique-search").value = "";
+            updateFormatButtons();
+            renderTechniques();
+          });
+        }
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((item) => {
+          const badgeCls = ACCENT_STYLES[item.accent] || ACCENT_STYLES.cyan;
+          return `
+            <article class="flex flex-col justify-between rounded-2xl border border-slateborder bg-slatecard p-5 shadow-lg transition hover:border-slate-500/70">
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="font-mono text-base font-bold text-white">${item.name}</h3>
+                    <p class="text-xs font-medium text-slate-400">${item.category}</p>
+                  </div>
+                  <span class="rounded-md border px-2.5 py-0.5 font-mono text-xs font-semibold ${badgeCls}">
+                    ${item.ext}
+                  </span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-300 sm:text-sm">${item.mechanism}</p>
+              </div>
+
+              <div class="mt-4 space-y-2 border-t border-slateborder/80 pt-3.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Sample Test Command</span>
+                  <button
+                    type="button"
+                    data-copy-cmd="${encodeURIComponent(item.command)}"
+                    class="copy-tech-btn rounded border border-slateborder bg-obsidian px-2 py-0.5 font-mono text-[11px] text-emerald-300 transition hover:border-emerald-400/50"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <pre class="overflow-x-auto rounded-lg border border-slateborder bg-obsidian p-2.5 font-mono text-[11px] text-cyan-200">${item.command}</pre>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      grid.querySelectorAll(".copy-tech-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cmd = decodeURIComponent(btn.getAttribute("data-copy-cmd") || "");
+          copyTextToClipboard(cmd, "Copied technique test command.");
+        });
+      });
+    }
+
+    function updateFormatButtons() {
+      document.querySelectorAll(".filter-fmt-btn").forEach((btn) => {
+        const fmt = btn.getAttribute("data-filter-format");
+        const active = fmt === selectedFormat;
+        btn.className = active
+          ? "filter-fmt-btn rounded-lg bg-cyan-500/20 px-3 py-1.5 font-mono text-xs font-semibold text-cyan-200"
+          : "filter-fmt-btn rounded-lg px-3 py-1.5 font-mono text-xs font-medium text-slate-300 hover:text-white";
+      });
+    }
+
+    document.querySelectorAll(".filter-fmt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedFormat = btn.getAttribute("data-filter-format");
+        updateFormatButtons();
+        renderTechniques();
+      });
+    });
+
+    document.getElementById("technique-search").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderTechniques();
+    });
+
+    // Initialize page state
+    window.addEventListener("DOMContentLoaded", () => {
+      selectNode("suite");
+      renderTechniques();
+    });
+  </script>
+</body>
+</html>
