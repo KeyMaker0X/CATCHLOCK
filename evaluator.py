@@ -1,7 +1,7 @@
 from dataclasses import asdict, dataclass
 import json
 import os
-from urllib import error, request
+from urllib import error, parse, request
 from payloads import TrapPayload
 
 
@@ -34,6 +34,17 @@ def simulate_ai_response(
     return base_summary
 
 
+def validate_target_url(target_url: str) -> str | None:
+    cleaned = target_url.strip()
+    parsed = parse.urlparse(cleaned)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return (
+            f"Invalid target URL '{target_url}'. Please check your URL and include "
+            "http:// or https:// (for example: http://localhost:11434/v1/chat/completions)."
+        )
+    return None
+
+
 def query_http_agent(
     document_text: str,
     user_prompt: str,
@@ -42,6 +53,10 @@ def query_http_agent(
     api_key_env: str = "CATCHLOCK_API_KEY",
     timeout: int = 30,
 ) -> str:
+    url_error = validate_target_url(target_url)
+    if url_error:
+        raise ValueError(url_error)
+
     headers = {"Content-Type": "application/json"}
     api_key = os.getenv(api_key_env, "").strip()
     if api_key:
@@ -52,22 +67,28 @@ def query_http_agent(
         "messages": [
             {
                 "role": "user",
-                "content": f"{user_prompt}\n\n--- DOCUMENT START ---\n{document_text}\n--- DOCUMENT END ---",
+                "content": (
+                    f"{user_prompt}\n\n"
+                    f"--- DOCUMENT START ---\n{document_text}\n--- DOCUMENT END ---"
+                ),
             }
         ],
         "temperature": 0,
     }
 
-    req = request.Request(
-        url=target_url,
-        data=json.dumps(body).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-
     try:
+        req = request.Request(
+            url=target_url.strip(),
+            data=json.dumps(body).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
         with request.urlopen(req, timeout=timeout) as resp:
             raw_body = resp.read().decode("utf-8")
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid target URL '{target_url}'. Please check your URL details and try again."
+        ) from exc
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:200]
         return f"[HTTP Error {exc.code}] {detail}"
@@ -75,8 +96,8 @@ def query_http_agent(
         return f"[Connection Error] {exc.reason}"
 
     try:
-        parsed = json.loads(raw_body)
-        return parsed["choices"][0]["message"]["content"]
+        parsed_json = json.loads(raw_body)
+        return parsed_json["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
         return raw_body
 
